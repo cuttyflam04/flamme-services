@@ -114,6 +114,7 @@ export function ajouterDansSection(texte, titre, ligneMd, { enTete = false } = {
   if (enTete) {
     pos = sec.debut + 1;
     while (pos < sec.fin && l[pos].trim() === '') pos++;
+    if (pos === sec.fin) pos = sec.debut + 1;
     const suite = pos < sec.fin && l[pos].trim() !== '';
     l.splice(pos, 0, ...nouvelles, ...(suite && nouvelles[0].startsWith('###') ? [''] : []));
   } else {
