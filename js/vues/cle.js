@@ -19,7 +19,7 @@ export function rendre(racine, { erreur = '', surCle }) {
         <li>Ouvre <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">la page des clés à accès limité</a> de GitHub.</li>
         <li>Nom : « Flamme Services ». Durée : la plus longue proposée, ou sans expiration.</li>
         <li>Repository access : <b>Only select repositories</b>, puis choisis <b>${esc(DEPOT.depot)}</b>.</li>
-        <li>Permissions → Repository permissions → <b>Contents</b> : <b>Read and write</b>.</li>
+        <li>Dans Permissions, clique sur <b>Add permissions</b>, coche <b>Contents</b>, puis règle sa ligne sur <b>Read and write</b> (« Metadata » en lecture seule reste là, c'est normal).</li>
         <li>Génère la clé, copie-la, colle-la ici. Fais pareil une fois sur ton téléphone.</li>
       </ol>
       <p>Cette clé ne donne accès qu'à tes données Flamme Services, rien d'autre sur ton compte.</p>
