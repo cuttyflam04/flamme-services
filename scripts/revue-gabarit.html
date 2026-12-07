@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Contrôle avant le service</title>
+<meta name="claude:search" content="Page de relecture de l'import de Flamme Services : chaque projet, test, tableau, icône et idée trouvés est présenté sur un ticket de cuisine, coché par défaut. On décoche ce qui ne doit pas être mis en ligne, on ajoute des remarques, puis on copie sa sélection. Ressemble à une checklist ou à un bon de commande.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Martian+Mono:wght@300;400;600&family=Sedgwick+Ave+Display&display=swap" rel="stylesheet">
+<style>
+/* VOICE  : la cuisine avant le service, directe et chaleureuse, comme le site.
+   IDEA   : le contrôle du passe — chaque ticket est relu avant de partir en salle.
+   PICTURE: les tickets eux-mêmes, accrochés sur l'inox, cases cochées d'avance.
+   COLOUR+TYPE : inox #C7CDD2, papier #F3F6F6, encre #16191C, flamme #FF4A10 pour ce qui part, carbone #2536FF pour ce qui reste ; Sedgwick Ave Display + Martian Mono.
+   LAYOUT : colonne de tickets qui se range en grille ; une barre d'envoi collée en bas. */
+:root{color-scheme:light dark;--inox:light-dark(#C7CDD2,#1E2226);--raie:light-dark(#BCC3C9,#23282D);--texte:light-dark(#16191C,#E6EAED);--doux:light-dark(#3E454C,#A9B1B8);
+--papier:#F3F6F6;--encre:#16191C;--flamme:#FF4A10;--carbone:#2536FF;--marker:"Sedgwick Ave Display","Comic Sans MS",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--texte);font:15px/1.55 "Martian Mono",ui-monospace,monospace;font-weight:300;overflow-x:clip;
+background:repeating-linear-gradient(90deg,var(--inox) 0 3px,var(--raie) 3px 4px)}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:var(--marker);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,6vw,58px)}h1 em{font-style:normal;color:var(--flamme)}
+h2{font-size:36px;margin:48px 0 18px}
+.chapeau{max-width:62ch;font-size:16px;margin:14px 0 0}
+.compte{margin-top:10px;color:var(--doux);font-size:13px}
+.grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:26px;align-items:start}
+.ticket{background:var(--papier);color:var(--encre);padding:18px 18px 22px;position:relative;box-shadow:0 14px 26px -16px #000a;transition:opacity .2s}
+.ticket::after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:8px;background:linear-gradient(-45deg,transparent 6px,var(--papier) 0) 0 0/12px 8px,linear-gradient(45deg,transparent 6px,var(--papier) 0) 0 0/12px 8px}
+.ticket.retire{opacity:.45}.ticket.retire h3{text-decoration:line-through;text-decoration-color:var(--flamme)}
+.tete{display:flex;gap:12px;align-items:center}
+.pastille{width:52px;height:52px;border-radius:50%;border:2px solid var(--encre);flex:none;display:grid;place-items:center;overflow:hidden;font-family:var(--marker);font-size:26px;background:#fff}
+.pastille img{width:100%;height:100%;object-fit:cover}
+.tete h3{font-size:26px}.meta{font-size:12px;color:#4A525A}
+.tete label.garder{margin-left:auto}
+h4{font:600 12px "Martian Mono",monospace;margin:16px 0 6px;padding-top:10px;border-top:1px dashed #9AA3AB}
+.prochaine{margin:0;font-size:14px}
+ul{list-style:none;margin:0;padding:0}
+li label,label.garder{display:flex;gap:10px;align-items:flex-start;cursor:pointer;padding:5px 0;min-height:44px}
+input[type=checkbox]{appearance:none;width:22px;height:22px;flex:none;border:2px solid var(--encre);background:#fff;margin:1px 0 0;cursor:pointer;display:grid;place-items:center}
+input[type=checkbox]:checked{background:var(--carbone);border-color:var(--carbone)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 3px 3px 0;transform:translateY(-1px) rotate(45deg)}
+input[type=checkbox]:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid var(--flamme);outline-offset:2px}
+li label:has(:not(:checked)) .txt{text-decoration:line-through;text-decoration-color:var(--flamme);color:#6B737B}
+.ou{display:block;font-size:12px;color:#5A626A}
+details{font-size:12px;color:#4A525A}summary{cursor:pointer;padding:4px 0}
+pre{white-space:pre-wrap;margin:4px 0 0;font:inherit;background:#E4E9EC;padding:8px}
+.note{font-size:13px;white-space:pre-wrap;margin:0}
+textarea{width:100%;font:300 16px "Martian Mono",monospace;border:2px solid var(--encre);background:#fff;color:var(--encre);padding:8px;min-height:64px;resize:vertical;border-radius:0}
+.ticket textarea{font-size:14px;min-height:48px;margin-top:12px}
+.idee .corps{font-size:13px;margin:8px 0 0;white-space:pre-wrap}
+.idee img{max-width:100%;border:2px solid var(--encre);margin-top:8px}
+.envoi{position:sticky;bottom:0;background:var(--encre);color:#F3F6F6;padding:12px max(5vw,16px);display:flex;gap:16px;align-items:center;flex-wrap:wrap;z-index:2;margin-top:40px}
+.envoi .total{font-size:13px;flex:1}
+button{min-height:48px;border:2px solid #F3F6F6;background:var(--flamme);color:#16191C;font:600 14px "Martian Mono",monospace;padding:8px 18px;cursor:pointer;box-shadow:3px 3px 0 #F3F6F6}
+button:active{transform:translate(3px,3px);box-shadow:none}
+#sortie{display:none;margin-top:12px;min-height:160px}#sortie.vu{display:block}
+.fin{background:var(--papier);color:var(--encre);padding:18px;margin-top:40px}
+.fin h3{font-size:26px;margin-bottom:8px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Contrôle <em>avant le service</em></h1>
+  <p class="chapeau">Voici tout ce que l'import a trouvé dans tes projets, tel que ça arriverait sur le site. Tout est coché. Décoche ce qui ne doit pas monter, écris une remarque si quelque chose est faux, puis copie ta sélection et colle-la à Claude. Rien n'est en ligne tant que tu n'as pas dit oui.</p>
+  <p class="compte" id="compte"></p>
+</header>
+<main class="band" style="padding-top:0">
+  <h2>Les projets</h2>
+  <div class="grille" id="projets"></div>
+  <h2>Les idées</h2>
+  <div class="grille" id="idees"></div>
+  <section class="fin">
+    <h3>Remarques générales</h3>
+    <textarea id="general" placeholder="Un projet oublié, une catégorie à changer, un nom à corriger…"></textarea>
+  </section>
+</main>
+<div class="envoi">
+  <span class="total" id="total"></span>
+  <button type="button" id="copier">Copier ma sélection</button>
+  <textarea id="sortie" readonly aria-label="Ta sélection, à copier"></textarea>
+</div>
+<script id="donnees" type="application/json">/*DONNEES*/null</script>
+<script>
+{
+const D = JSON.parse(document.getElementById('donnees').textContent);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ETAT = { feu: 'sur le feu', veille: 'en veille', fini: 'fini' };
+let memo = {};
+try { memo = JSON.parse(localStorage.getItem('flamme.revue') || '{}'); } catch {}
+const sauver = () => { try { localStorage.setItem('flamme.revue', JSON.stringify(memo)); } catch {} };
+const coche = (id, label, txt) => `<label><input type="checkbox" data-id="${esc(id)}" data-label="${esc(label)}" ${memo[id] === false ? '' : 'checked'}><span class="txt">${txt}</span></label>`;
+
+document.getElementById('projets').innerHTML = D.projets.map(p => `
+  <article class="ticket" data-projet="${esc(p.slug)}">
+    <div class="tete">
+      <div class="pastille">${p.icone ? `<img src="${p.icone}" alt="">` : esc(p.nom[0])}</div>
+      <div><h3>${esc(p.nom)}</h3><div class="meta">${esc(p.cat)} · ${esc(ETAT[p.etat] || p.etat)} · ${p.fait} étape(s) faite(s)</div></div>
+    </div>
+    <label class="garder"><input type="checkbox" data-id="projet:${esc(p.slug)}" data-label="Projet entier : ${esc(p.nom)}" ${memo['projet:' + p.slug] === false ? '' : 'checked'}><span>Garder ce projet</span></label>
+    ${p.prochaine ? `<h4>Prochaine étape</h4><p class="prochaine">${esc(p.prochaine)}</p>` : ''}
+    ${p.tests.length ? `<h4>À tester (${p.tests.length})</h4><ul>${p.tests.map(t => `<li>${coche(`test:${p.slug}:${t.texte}`, `Test (${p.nom}) : ${t.texte}`, `${esc(t.texte)}<span class="ou">${esc([t.ou, t.date].filter(Boolean).join(' · '))}</span>`)}</li>`).join('')}</ul>` : ''}
+    ${p.tableaux.length ? `<h4>Tableaux</h4><ul>${p.tableaux.map(t => `<li>${coche(`tableau:${p.slug}:${t.nom}`, `Tableau (${p.nom}) : ${t.nom}`, `${esc(t.nom)}<details><summary>aperçu</summary><pre>${esc(t.extrait)}</pre></details>`)}</li>`).join('')}</ul>` : ''}
+    ${p.icone ? `<h4>Icône</h4><ul><li>${coche(`icone:${p.slug}`, `Icône (${p.nom})`, "Garder l'icône trouvée")}</li></ul>` : ''}
+    ${p.journal ? `<h4>Dernière note</h4><p class="note">${esc(p.journal)}</p>` : ''}
+    <textarea data-remarque="${esc(p.nom)}" placeholder="Remarque sur ${esc(p.nom)}">${esc(memo['r:' + p.nom] || '')}</textarea>
+  </article>`).join('');
+
+document.getElementById('idees').innerHTML = D.idees.map(i => `
+  <article class="ticket idee">
+    <label class="garder">${''}<input type="checkbox" data-id="idee:${esc(i.slug)}" data-label="Idée : ${esc(i.nom)}" ${memo['idee:' + i.slug] === false ? '' : 'checked'}><span><strong>${esc(i.nom)}</strong><br><span class="meta">${esc(i.cat)}</span></span></label>
+    <p class="corps">${esc(i.corps)}</p>
+    ${i.medias.map(m => `<img src="${m}" alt="">`).join('')}
+  </article>`).join('');
+document.getElementById('general').value = memo['r:general'] || '';
+
+const nbTests = D.projets.reduce((n, p) => n + p.tests.length, 0);
+document.getElementById('compte').textContent = `${D.projets.length} projets · ${nbTests} tests en attente · ${D.idees.length} idées`;
+
+function maj() {
+  const retires = [...document.querySelectorAll('input[data-id]')].filter(c => !c.checked);
+  document.querySelectorAll('.ticket').forEach(t => t.classList.toggle('retire', !t.querySelector('label.garder input').checked));
+  document.getElementById('total').textContent = retires.length ? `${retires.length} élément(s) à retirer` : 'Tout est gardé pour le moment';
+  return retires;
+}
+document.addEventListener('change', e => {
+  if (e.target.dataset.id) { memo[e.target.dataset.id] = e.target.checked; sauver(); maj(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.dataset.remarque) memo['r:' + e.target.dataset.remarque] = e.target.value;
+  if (e.target.id === 'general') memo['r:general'] = e.target.value;
+  sauver();
+});
+document.getElementById('copier').addEventListener('click', async () => {
+  const retires = maj().map(c => `- ${c.dataset.label}`);
+  const remarques = [...document.querySelectorAll('[data-remarque]')].filter(t => t.value.trim()).map(t => `- ${t.dataset.remarque} : ${t.value.trim()}`);
+  const g = document.getElementById('general').value.trim();
+  if (g) remarques.push(`- Général : ${g}`);
+  const texte = ['Relecture Flamme Services.', retires.length ? 'À retirer :\n' + retires.join('\n') : 'Tout garder.', remarques.length ? 'Remarques :\n' + remarques.join('\n') : ''].filter(Boolean).join('\n\n');
+  const sortie = document.getElementById('sortie');
+  sortie.value = texte; sortie.classList.add('vu');
+  const b = document.getElementById('copier');
+  try { await navigator.clipboard.writeText(texte); b.textContent = 'Copié !'; }
+  catch { sortie.select(); b.textContent = 'Sélectionne le texte et copie-le'; }
+  setTimeout(() => { b.textContent = 'Copier ma sélection'; }, 2500);
+});
+maj();
+}
+</script>
+</body>
+</html>
