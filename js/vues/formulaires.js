@@ -102,7 +102,7 @@ export function gererCategories() {
   </form>`, async f => {
     for (const c of categories) {
       const v = f.elements[`cat-${c.id}`].value.trim();
-      if (v && v !== c.nom) await agir({ type: 'categorie-renommer', id: c.id, nom: v });
+      if (v && v !== c.nom && !(await agir({ type: 'categorie-renommer', id: c.id, nom: v }))) return false;
     }
     const nouvelle = f.elements.nouvelle.value.trim();
     if (nouvelle) {
@@ -111,7 +111,7 @@ export function gererCategories() {
       if (fichier) {
         try { icone = await reduireImage(fichier, 256); } catch (e) { toast(e.message, { erreur: true }); return false; }
       }
-      await agir({ type: 'categorie-ajout', nom: nouvelle, icone });
+      if (!(await agir({ type: 'categorie-ajout', nom: nouvelle, icone }))) return false;
     }
   });
 }
@@ -122,5 +122,5 @@ export function editerTexte({ titre, valeur = '', aide = '', bouton = 'Enregistr
     ${champNom ? '<label>Nom<input type="text" name="nom" required></label>' : ''}
     <label>${esc(aide)}<textarea name="texte" style="min-height:40vh">${esc(valeur)}</textarea></label>
     <div class="ligne"><button type="button" class="btn discret" data-fermer>Annuler</button><button type="submit" class="btn chaud">${esc(bouton)}</button></div>
-  </form>`, async f => surEnregistrer(f.elements.texte.value, f.elements.nom?.value));
+  </form>`, async f => ((await surEnregistrer(f.elements.texte.value, f.elements.nom?.value)) ? undefined : false));
 }

@@ -120,3 +120,32 @@ test('categorie-ajout et renommer', async () => {
   assert.equal(c[1].icone, 'icones/flamme.svg');
   await assert.rejects(d.faire({ type: 'categorie-ajout', nom: 'Applis' }), ErreurOp);
 });
+
+test('revue : un titre ## dans une note ne casse pas les sections', async () => {
+  const d = depot({ 'projets/lanterne.md': lf });
+  await d.faire({ type: 'journal', projet: 'lanterne', texte: '## Résumé\nTout marche.\n# Gros titre' });
+  await d.faire({ type: 'prochaine', projet: 'lanterne', texte: '## Étape\nFaire X.' });
+  const p = projet(d);
+  assert.equal(p.journal.length, 3);
+  assert.match(p.journal[0].texte, /#### Résumé/);
+  assert.match(p.prochaine, /#### Étape/);
+  assert.equal(p.aTester.length, 3);
+});
+
+test('revue : un test ne peut pas injecter de lignes', async () => {
+  const d = depot({ 'projets/lanterne.md': lf });
+  await d.faire({ type: 'test-ajout', projet: 'lanterne', texte: 'A\n## Fait\n- [x] B', ou: '' });
+  const p = projet(d);
+  assert.equal(p.aTester.at(-1).texte, 'A ## Fait - [x] B');
+  assert.equal((d.f['projets/lanterne.md'].match(/^## Fait/gm) || []).length, 1);
+});
+
+test('revue : tableau-ecrire refuse d’écraser un tableau changé entre-temps', async () => {
+  const c = 'projets/lanterne/tableaux/roadmap.md';
+  const d = depot({ 'projets/lanterne.md': lf, [c]: 'v2 par une session' });
+  await assert.rejects(d.faire({ type: 'tableau-ecrire', projet: 'lanterne', nom: 'roadmap', texte: 'mon texte', original: 'v1' }), ErreurOp);
+  assert.equal(d.f[c], 'v2 par une session');
+  await d.faire({ type: 'tableau-ecrire', projet: 'lanterne', nom: 'roadmap', texte: 'mon texte', original: 'v2 par une session' });
+  assert.equal(d.f[c], 'mon texte');
+  await assert.rejects(d.faire({ type: 'tableau-ecrire', projet: 'lanterne', nom: 'Roadmap', texte: 'neuf', nouveau: true }), ErreurOp);
+});

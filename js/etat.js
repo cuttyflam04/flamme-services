@@ -107,14 +107,23 @@ export async function agir(op, { silencieux = false } = {}) {
     if (v === null) { delete etat.fichiers[c]; etat.chemins = etat.chemins.filter(x => x !== c); continue; }
     if (!etat.chemins.includes(c)) etat.chemins.push(c);
     if (typeof v === 'string') etat.fichiers[c] = v;
-    else medias.set(c, URL.createObjectURL(new Blob([v])));
+    else medias.set(c, URL.createObjectURL(new Blob([v], { type: typeMedia(c) })));
   }
   avertir();
   try {
     const r = await etat.client.executer(op, j);
-    for (const c of Object.keys(r.changements)) {
-      if (r.changements[c] === null) delete etat.fichiers[c];
-      else if (typeof r.changements[c] === 'string') etat.fichiers[c] = await etat.client.lire(c);
+    if (!r.commit) {
+      // Rien d'enregistré : le fichier a changé ailleurs (une session). On relit ce qui est en ligne.
+      etat.fichiers = avant;
+      try { await Promise.all(Object.keys(local.changements).filter(c => typeof local.changements[c] === 'string').map(async c => { const t = await etat.client.lire(c); if (t == null) delete etat.fichiers[c]; else etat.fichiers[c] = t; })); } catch { /* la vue garde l'état d'avant */ }
+      avertir();
+      if (!silencieux) toast('Déjà fait ou changé ailleurs entre-temps : la page est à jour.');
+      return r;
+    }
+    // Ce qui a été enregistré fait foi : pas de relecture (elle pourrait échouer ou être en retard).
+    for (const [c, v] of Object.entries(r.changements)) {
+      if (v === null) { delete etat.fichiers[c]; etat.chemins = etat.chemins.filter(x => x !== c); }
+      else { if (!etat.chemins.includes(c)) etat.chemins.push(c); if (typeof v === 'string') etat.fichiers[c] = v; }
     }
     avertir();
     if (!silencieux && r.commit) toast(r.message.replace(/^.*? — /, 'Enregistré — '));
@@ -122,18 +131,22 @@ export async function agir(op, { silencieux = false } = {}) {
   } catch (e) {
     etat.fichiers = avant;
     avertir();
-    if (e instanceof ErreurCle) { cle.oublier(); location.hash = ''; location.reload(); return null; }
+    if (e instanceof ErreurCle) {
+      cle.oublier();
+      try { sessionStorage.setItem('flamme.motif', 'Ta clé ne marche plus (expirée ou retirée). Crée-en une nouvelle et colle-la ici. Ce que tu étais en train d’écrire est gardé.'); } catch { /* stockage absent */ }
+      location.hash = ''; location.reload(); return null;
+    }
     toast(e.message || 'Enregistrement impossible.', { erreur: true, action: 'Réessayer', surAction: () => agir(op, { silencieux }) });
     return null;
   }
 }
 
+const TYPES = { webm: 'video/webm', mp4: 'video/mp4', mov: 'video/quicktime', svg: 'image/svg+xml', webp: 'image/webp', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif' };
+const typeMedia = c => TYPES[c.split('.').pop().toLowerCase()] || '';
+
 export async function urlMedia(chemin) {
   if (medias.has(chemin)) return medias.get(chemin);
-  const p = etat.client.lireOctets(chemin).then(o => {
-    const type = /\.webm$/.test(chemin) ? 'video/webm' : /\.mp4$/.test(chemin) ? 'video/mp4' : /\.svg$/.test(chemin) ? 'image/svg+xml' : '';
-    return URL.createObjectURL(new Blob([o], type ? { type } : {}));
-  });
+  const p = etat.client.lireOctets(chemin).then(o => URL.createObjectURL(new Blob([o], { type: typeMedia(chemin) })));
   medias.set(chemin, p);
   return p;
 }

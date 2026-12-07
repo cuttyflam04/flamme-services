@@ -87,8 +87,8 @@ export function rendre(racine, d, slug, { barre, pied }) {
     if (ui === 'prochaine') editerTexte({ titre: 'Prochaine étape', valeur: p.prochaine, aide: 'Une ou deux phrases : la prochaine chose concrète à faire.', surEnregistrer: t => agir({ type: 'prochaine', projet: slug, texte: t }) });
     if (ui === 'contexte') copier(contexteProjet(p, d.idees, d.categories), `${slug}-contexte.md`);
     if (ui === 'contexte-icone') copier(contexteIcone(p, d.categories), `${slug}-icone.md`);
-    if (ui === 'modifier-tableau') editerTexte({ titre: titreTableau(actif.c, actif.texte), valeur: actif.texte, aide: 'Markdown, tableaux compris.', surEnregistrer: t => agir({ type: 'tableau-ecrire', projet: slug, nom: actif.c.split('/').pop().replace(/\.md$/, ''), texte: t }) });
-    if (ui === 'nouveau-tableau') editerTexte({ titre: 'Nouveau tableau', champNom: true, valeur: '# \n\n| Colonne | Colonne |\n|---|---|\n|  |  |\n', aide: 'Markdown, tableaux compris.', bouton: 'Créer', surEnregistrer: (t, nom) => { ongletOuvert.set(slug, `projets/${slug}/tableaux/${slugify(nom)}.md`); return agir({ type: 'tableau-ecrire', projet: slug, nom, texte: t }); } });
+    if (ui === 'modifier-tableau') editerTexte({ titre: titreTableau(actif.c, actif.texte), valeur: actif.texte, aide: 'Markdown, tableaux compris.', surEnregistrer: t => agir({ type: 'tableau-ecrire', projet: slug, nom: actif.c.split('/').pop().replace(/\.md$/, ''), texte: t, original: actif.texte }) });
+    if (ui === 'nouveau-tableau') editerTexte({ titre: 'Nouveau tableau', champNom: true, valeur: '# \n\n| Colonne | Colonne |\n|---|---|\n|  |  |\n', aide: 'Markdown, tableaux compris.', bouton: 'Créer', surEnregistrer: (t, nom) => { ongletOuvert.set(slug, `projets/${slug}/tableaux/${slugify(nom)}.md`); return agir({ type: 'tableau-ecrire', projet: slug, nom, texte: t, nouveau: true }); } });
   };
   racine.onchange = async e => {
     if (e.target.matches('[data-ui="icone"]')) {

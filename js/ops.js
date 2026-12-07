@@ -9,6 +9,10 @@ export class ErreurOp extends Error {}
 
 export const ETATS = ['feu', 'veille', 'fini'];
 const cheminProjet = s => `projets/${s}.md`;
+// Un titre #, ## ou ### dans un texte inséré casserait les sections du fichier : on le rétrograde.
+const sansTitres = t => t.replace(/^#{1,3}(?=\s)/gm, '####');
+// Un test tient sur une ligne.
+const uneLigne = t => String(t ?? '').replace(/\s*\r?\n\s*/g, ' ').trim();
 
 async function lireProjet(lire, slug) {
   const texte = await lire(cheminProjet(slug));
@@ -40,9 +44,10 @@ function ajouterJournal(texte, projet, date, contenu) {
 const ops = {
   async 'test-ajout'({ projet: slug, texte, ou = '' }, lire, j) {
     const { texte: f, projet } = await lireProjet(lire, slug);
+    texte = uneLigne(texte);
     return {
-      changements: { [cheminProjet(slug)]: ajouterDansSection(f, 'À tester', ligneTest({ texte: texte.trim(), ou: ou.trim(), date: j })) },
-      message: `${projet.meta.nom} : test ajouté — ${texte.trim()}`,
+      changements: { [cheminProjet(slug)]: ajouterDansSection(f, 'À tester', ligneTest({ texte, ou: uneLigne(ou), date: j })) },
+      message: `${projet.meta.nom} : test ajouté — ${texte}`,
     };
   },
 
@@ -59,7 +64,7 @@ const ops = {
 
   async prochaine({ projet: slug, texte }, lire) {
     const { texte: f, projet } = await lireProjet(lire, slug);
-    return { changements: { [cheminProjet(slug)]: remplacerSection(f, 'Prochaine étape', texte.trim()) }, message: `${projet.meta.nom} : prochaine étape` };
+    return { changements: { [cheminProjet(slug)]: remplacerSection(f, 'Prochaine étape', sansTitres(texte.trim())) }, message: `${projet.meta.nom} : prochaine étape` };
   },
 
   async etat({ projet: slug, etat }, lire) {
@@ -70,7 +75,7 @@ const ops = {
 
   async journal({ projet: slug, texte }, lire, j) {
     const { texte: f, projet } = await lireProjet(lire, slug);
-    return { changements: { [cheminProjet(slug)]: ajouterJournal(f, projet, j, texte.trim()) }, message: `${projet.meta.nom} : note au journal` };
+    return { changements: { [cheminProjet(slug)]: ajouterJournal(f, projet, j, sansTitres(texte.trim())) }, message: `${projet.meta.nom} : note au journal` };
   },
 
   async 'projet-creer'({ nom, categorie = 'autre', dossier = '' }, lire) {
@@ -98,14 +103,18 @@ const ops = {
     const slug = await slugLibre(lire, 'projets', slugify(meta.nom));
     let f = nouveauProjet({ nom: meta.nom, categorie: meta.categorie });
     const medias = meta.medias.map(m => `![](${m})`).join('\n');
-    const contenu = [`Idée notée le ${meta.date || j}, allumée en projet.`, corps.trim(), medias].filter(Boolean).join('\n\n');
+    const contenu = [`Idée notée le ${meta.date || j}, allumée en projet.`, sansTitres(corps.trim()), medias].filter(Boolean).join('\n\n');
     f = ajouterDansSection(f, 'Journal', `### ${j}\n${contenu}`, { enTete: true });
     return { changements: { [cheminProjet(slug)]: f, [`idees/${idee}.md`]: null }, message: `Idée allumée en projet — ${meta.nom}`, slug };
   },
 
-  async 'tableau-ecrire'({ projet: slug, nom, texte }, lire) {
+  async 'tableau-ecrire'({ projet: slug, nom, texte, original, nouveau = false }, lire) {
     const { projet } = await lireProjet(lire, slug);
-    return { changements: { [`projets/${slug}/tableaux/${slugify(nom)}.md`]: texte }, message: `${projet.meta.nom} : tableau « ${nom} »` };
+    const c = `projets/${slug}/tableaux/${slugify(nom)}.md`;
+    const actuel = await lire(c);
+    if (nouveau && actuel != null) throw new ErreurOp(`Un tableau « ${nom} » existe déjà. Choisis un autre nom.`);
+    if (original !== undefined && actuel != null && actuel !== original) throw new ErreurOp('Ce tableau a changé entre-temps (une session l’a modifié). Recharge la page, puis refais ta modification.');
+    return { changements: { [c]: texte }, message: `${projet.meta.nom} : tableau « ${nom} »` };
   },
 
   async 'icone-projet'({ projet: slug, octets, ext }, lire) {

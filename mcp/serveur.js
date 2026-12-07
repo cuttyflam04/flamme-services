@@ -158,7 +158,7 @@ serveur.registerTool('flamme_etat', {
 }));
 
 serveur.registerTool('flamme_journal', {
-  description: 'Ajouter une note datée au journal du projet (Markdown). Ce qui a été fait, décidé, appris.',
+  description: 'Ajouter une note datée au journal du projet (Markdown sans titres : listes et gras seulement). Ce qui a été fait, décidé, appris.',
   inputSchema: { projet: P, texte: z.string().min(1) },
 }, sur(async ({ projet, texte: t }) => {
   const p = resoudreProjet(projet, (await charger()).projets);

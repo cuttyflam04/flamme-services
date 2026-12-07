@@ -1,5 +1,5 @@
 // Point d'entrée : clé, routes par #, barre du haut.
-import { connecter, cle, donnees, ecouter, hydrater, estDemo, etat } from './etat.js';
+import { connecter, cle, brouillon, donnees, ecouter, hydrater, estDemo, etat } from './etat.js';
 import { ErreurCle, ErreurReseau } from './github.js';
 import { svg, copier, toast } from './ui.js';
 import { contexteTout } from './contexte.js';
@@ -34,6 +34,28 @@ function pied() {
   </footer>`;
 }
 
+// Brouillons des champs de la page (note du journal, nouveau test…) : un rafraîchissement
+// de la vue, un rechargement ou une clé expirée ne doivent pas effacer ce qu'on tapait.
+const champs = () => [...racine.querySelectorAll('textarea, input[type=text]')].filter(el => !el.closest('dialog'));
+const cleChamp = (el, i) => `champ:${location.hash}|${i}|${el.name}|${el.placeholder}`;
+function restaurerChamps(actif) {
+  champs().forEach((el, i) => {
+    const b = brouillon.lire(cleChamp(el, i));
+    if (b.v && !el.value) el.value = b.v;
+    if (i === actif) { el.focus({ preventScroll: true }); try { el.setSelectionRange(el.value.length, el.value.length); } catch { /* champ sans sélection */ } }
+  });
+}
+racine.addEventListener('input', e => {
+  const i = champs().indexOf(e.target);
+  if (i < 0) return;
+  if (e.target.value) brouillon.ecrire(cleChamp(e.target, i), { v: e.target.value });
+  else brouillon.effacer(cleChamp(e.target, i));
+});
+// Envoyé : le brouillon n'a plus lieu d'être (en cas d'échec, « Réessayer » rejoue l'action).
+racine.addEventListener('submit', e => {
+  champs().forEach((el, i) => { if (e.target.contains(el)) brouillon.effacer(cleChamp(el, i)); });
+}, true);
+
 function route() {
   const h = decodeURIComponent(location.hash.slice(1));
   const d = donnees();
@@ -44,7 +66,9 @@ function route() {
   else if (h.startsWith('idee-')) { vue = idee; arg = h.slice(5); }
   else if (h === 'recherche') vue = recherche;
   const defil = changement ? 0 : scrollY;
+  const actif = champs().indexOf(document.activeElement);
   vue.rendre(racine, d, arg, { barre, pied });
+  restaurerChamps(changement ? -1 : actif);
   hydrater(racine);
   if (changement) { scrollTo(0, 0); racine.focus({ preventScroll: true }); } else scrollTo(0, defil);
 }
@@ -88,4 +112,8 @@ async function demarrer(valeur, essaiAuto = false) {
 const existante = cle.lire();
 if (estDemo()) demarrer('');
 else if (existante) demarrer(existante, true);
-else vueCle.rendre(racine, { surCle: v => demarrer(v) });
+else {
+  let motif = '';
+  try { motif = sessionStorage.getItem('flamme.motif') || ''; sessionStorage.removeItem('flamme.motif'); } catch { /* stockage absent */ }
+  vueCle.rendre(racine, { erreur: motif || undefined, surCle: v => demarrer(v) });
+}
