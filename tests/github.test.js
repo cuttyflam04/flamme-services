@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import { creerClient, ErreurCle, ErreurConflit } from '../js/github.js';
 
 // Faux GitHub en mémoire : commits = { sha: { fichiers, parent } }
-function fauxGithub(fichiers, { conflits = 0, statut } = {}) {
+function fauxGithub(fichiers, { conflits = 0, statut, retard = 0 } = {}) {
   let n = 0;
   const commits = { c0: { fichiers: { ...fichiers }, parent: null } };
   const blobs = {}, arbres = {};
-  const s = { main: 'c0', appels: [], conflits };
+  const s = { main: 'c0', appels: [], conflits, vieux: null, lectures: 0 };
   const rep = (code, corps, brut) => ({ ok: code < 300, status: code, json: async () => corps, text: async () => brut ?? JSON.stringify(corps), arrayBuffer: async () => new TextEncoder().encode(brut).buffer });
   s.avancer = f => { const sha = `c${++n}`; commits[sha] = { fichiers: { ...commits[s.main].fichiers, ...f }, parent: s.main }; s.main = sha; };
   s.fichiers = () => commits[s.main].fichiers;
@@ -17,7 +17,11 @@ function fauxGithub(fichiers, { conflits = 0, statut } = {}) {
     s.appels.push(`${m} ${chemin.split('?')[0]}`);
     if (statut) return rep(statut, { message: 'Bad credentials' });
     const corps = o.body ? JSON.parse(o.body) : null;
-    if (m === 'GET' && chemin === '/git/ref/heads/main') return rep(200, { object: { sha: s.main } });
+    if (m === 'GET' && chemin === '/git/ref/heads/main') {
+      // GitHub peut servir l'ancienne position de main quelques instants après un commit.
+      if (s.vieux && s.lectures-- > 0) return rep(200, { object: { sha: s.vieux } });
+      return rep(200, { object: { sha: s.main } });
+    }
     if (m === 'GET' && chemin.startsWith('/git/trees/')) {
       const sha = chemin.split('/')[3].split('?')[0];
       const c = commits[sha === 'main' ? s.main : sha];
@@ -49,6 +53,7 @@ function fauxGithub(fichiers, { conflits = 0, statut } = {}) {
     if (m === 'PATCH' && chemin === '/git/refs/heads/main') {
       if (s.conflits > 0) { s.conflits--; s.avancer({ 'autre.md': 'quelqu\'un d\'autre' }); }
       if (commits[corps.sha].parent !== s.main) return rep(422, { message: 'Update is not a fast forward' });
+      if (retard) { s.vieux = s.main; s.lectures = retard; }
       s.main = corps.sha; s.message = commits[corps.sha].message;
       return rep(200, { object: { sha: corps.sha } });
     }
@@ -58,7 +63,7 @@ function fauxGithub(fichiers, { conflits = 0, statut } = {}) {
 }
 
 const projet = '---\nnom: Lanterne\n---\n\n## À tester\n- [ ] Écran nuit · 2026-12-01\n\n## Fait\n';
-const client = gh => creerClient({ proprio: 'moi', depot: 'donnees', cle: 'k', fetch: gh.fetch });
+const client = gh => creerClient({ proprio: 'moi', depot: 'donnees', cle: 'k', fetch: gh.fetch, attendre: async () => {} });
 
 test('arbre et lire', async () => {
   const gh = fauxGithub({ 'projets/lanterne.md': projet, 'categories.json': '[]' });
@@ -84,8 +89,8 @@ test('executer : conflit une fois, opération rejouée sur le nouvel état', asy
   assert.match(gh.fichiers()['projets/lanterne.md'], /- \[ \] Deux · 2026-12-07/);
 });
 
-test('executer : trois conflits → ErreurConflit', async () => {
-  const gh = fauxGithub({ 'projets/lanterne.md': projet }, { conflits: 3 });
+test('executer : cinq conflits de suite → ErreurConflit', async () => {
+  const gh = fauxGithub({ 'projets/lanterne.md': projet }, { conflits: 5 });
   await assert.rejects(client(gh).executer({ type: 'test-ajout', projet: 'lanterne', texte: 'X' }, '2026-12-07'), ErreurConflit);
 });
 
@@ -106,4 +111,14 @@ test('suppression de fichier', async () => {
   await client(gh).executer({ type: 'idee-allumer', idee: 'x' }, '2026-12-07');
   assert.ok(!('idees/x.md' in gh.fichiers()));
   assert.ok('projets/x.md' in gh.fichiers());
+});
+
+test('executer : main lu en retard juste après un commit → les actions suivantes passent quand même', async () => {
+  const g = fauxGithub({ 'projets/lanterne.md': projet, 'categories.json': '[]' }, { retard: 6 });
+  const c = creerClient({ proprio: 'moi', depot: 'donnees', cle: 'k', fetch: g.fetch, attendre: async () => {} });
+  await c.executer({ type: 'test-ajout', projet: 'lanterne', texte: 'Un', ou: '' }, '2026-12-07');
+  await c.executer({ type: 'test-ajout', projet: 'lanterne', texte: 'Deux', ou: '' }, '2026-12-07');
+  await c.executer({ type: 'test-ajout', projet: 'lanterne', texte: 'Trois', ou: '' }, '2026-12-07');
+  const f = g.fichiers()['projets/lanterne.md'];
+  assert.ok(f.includes('Un') && f.includes('Deux') && f.includes('Trois'));
 });

@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { appliquer, ErreurOp } from '../js/ops.js';
-import { parseProjet, parseIdee } from '../js/format.js';
+import { parseProjet, parseIdee, estAuFrais } from '../js/format.js';
 
 const lf = readFileSync(new URL('./fixtures/lanterne.md', import.meta.url), 'utf8');
 const crlf = readFileSync(new URL('./fixtures/lanterne-crlf.md', import.meta.url), 'utf8');
@@ -148,4 +148,18 @@ test('revue : tableau-ecrire refuse d’écraser un tableau changé entre-temps'
   await d.faire({ type: 'tableau-ecrire', projet: 'lanterne', nom: 'roadmap', texte: 'mon texte', original: 'v2 par une session' });
   assert.equal(d.f[c], 'mon texte');
   await assert.rejects(d.faire({ type: 'tableau-ecrire', projet: 'lanterne', nom: 'Roadmap', texte: 'neuf', nouveau: true }), ErreurOp);
+});
+
+test('frais : mettre au frais et en sortir plusieurs projets en un seul envoi', async () => {
+  const d = depot({ 'projets/lanterne.md': lf, 'projets/boussole.md': crlf.replace('nom: Lanterne', 'nom: Boussole') });
+  const r = await d.faire({ type: 'frais', projets: ['lanterne', 'boussole'], frais: true });
+  assert.equal(Object.keys(r.changements).length, 2);
+  assert.equal(r.message, 'Mis au frais — Lanterne, Boussole');
+  assert.ok(estAuFrais(parseProjet(d.f['projets/lanterne.md'])));
+  assert.ok(d.f['projets/boussole.md'].includes('\r\nfrais: oui\r\n'));
+  const r2 = await d.faire({ type: 'frais', projets: ['lanterne'], frais: false });
+  assert.equal(r2.message, 'Sorti du frais — Lanterne');
+  assert.ok(!estAuFrais(parseProjet(d.f['projets/lanterne.md'])));
+  const r3 = await d.faire({ type: 'frais', projets: ['lanterne'], frais: false });
+  assert.deepEqual(r3.changements, {});
 });

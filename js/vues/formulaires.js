@@ -1,6 +1,7 @@
 // Fenêtres : noter une idée, allumer un projet, ajouter une catégorie, éditer un texte.
 import { esc, toast } from '../ui.js';
 import { agir, brouillon, donnees } from '../etat.js';
+import { estAuFrais } from '../format.js';
 import { preparerFichiers, reduireImage, ErreurMedia } from '../medias.js';
 
 const dlg = () => document.getElementById('dialogue');
@@ -123,4 +124,25 @@ export function editerTexte({ titre, valeur = '', aide = '', bouton = 'Enregistr
     <label>${esc(aide)}<textarea name="texte" style="min-height:40vh">${esc(valeur)}</textarea></label>
     <div class="ligne"><button type="button" class="btn discret" data-fermer>Annuler</button><button type="submit" class="btn chaud">${esc(bouton)}</button></div>
   </form>`, async f => ((await surEnregistrer(f.elements.texte.value, f.elements.nom?.value)) ? undefined : false));
+}
+
+// Garder une seule catégorie sur l'accueil : tous les autres projets visibles vont au frais, en un seul envoi.
+export function garderCategorie() {
+  const { projets, categories } = donnees();
+  const visibles = projets.filter(p => !estAuFrais(p));
+  const presentes = categories.filter(c => visibles.some(p => p.meta.categorie === c.id));
+  ouvrir(`<form>
+    <h2>Ne garder qu'une catégorie</h2>
+    <p class="aide">Les autres projets vont au frais : cachés de l'accueil, rien n'est perdu. Tu les ressors d'un toucher.</p>
+    <div class="choix-cat">${presentes.map((c, i) => {
+      const n = visibles.filter(p => p.meta.categorie === c.id).length;
+      return `<label class="ligne-radio"><input type="radio" name="cat" value="${esc(c.id)}"${i === 0 ? ' checked' : ''}> ${esc(c.nom)} <span class="aide">(${n} projet${n > 1 ? 's' : ''})</span></label>`;
+    }).join('')}</div>
+    <div class="ligne"><button type="button" class="btn discret" data-fermer>Annuler</button><button type="submit" class="btn chaud">Garder celle-ci</button></div>
+  </form>`, async f => {
+    const cat = f.elements.cat.value;
+    const autres = visibles.filter(p => p.meta.categorie !== cat).map(p => p.slug);
+    if (!autres.length) return;
+    return (await agir({ type: 'frais', projets: autres, frais: true })) ? undefined : false;
+  });
 }

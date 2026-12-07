@@ -134,20 +134,51 @@ section { margin-top: 46px; }
 
 /* La plaque */
 .plaque { background: radial-gradient(circle at 30% 20%, var(--fonte-2), var(--fonte) 60%); border-radius: 14px; padding: 26px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(170px, 40vw), 1fr)); gap: 22px; box-shadow: inset 0 0 0 2px var(--fonte-trait), 0 14px 30px -14px rgba(0,0,0,.6); }
-.feu { color: #E9ECEE; text-align: center; display: grid; justify-items: center; gap: 8px; text-decoration: none; padding: 4px; border-radius: 10px; }
-.feu:hover .nom { text-decoration: underline 2px var(--flamme); text-underline-offset: 4px; }
-.anneau { --n: 0; width: min(128px, 30vw); aspect-ratio: 1; border-radius: 50%; position: relative; background: radial-gradient(circle, #1A1C1F 0 30%, #3B4046 31% 34%, #1A1C1F 35% 52%, #3B4046 53% 56%, #1A1C1F 57%); box-shadow: inset 0 0 0 3px #3B4046; }
-.anneau::before { content: ""; position: absolute; inset: calc(14% - var(--n) * 1.6%); border-radius: 50%; background: repeating-conic-gradient(var(--flamme) 0 4deg, var(--flamme-2) 4deg 6deg, transparent 6deg 10deg); -webkit-mask: radial-gradient(circle, transparent calc(44% - var(--n) * 1%), #000 calc(45% - var(--n) * 1%)); mask: radial-gradient(circle, transparent calc(44% - var(--n) * 1%), #000 calc(45% - var(--n) * 1%)); filter: blur(.6px) drop-shadow(0 0 6px rgba(255,90,0,.8)); animation: vacille 1.6s ease-in-out infinite alternate; }
-.feu.eteint .anneau::before { display: none; }
-.anneau .centre { position: absolute; inset: 30%; border-radius: 50%; display: grid; place-items: center; overflow: hidden; z-index: 1; }
-.anneau .centre img { width: 100%; height: 100%; object-fit: cover; }
-.compte { position: absolute; right: -4px; top: -4px; z-index: 2; min-width: 34px; height: 34px; padding: 0 6px; border-radius: 17px; background: var(--flamme); color: #fff; font-family: var(--marker); font-size: 20px; display: grid; place-items: center; }
-.feu.eteint .compte { display: none; }
-.feu .nom { font-family: var(--marker); font-size: 22px; line-height: 1.05; }
-.feu .cat { font-size: 13px; color: #A9B1B8; display: inline-flex; gap: 6px; align-items: center; }
+.feu { color: #E9ECEE; display: grid; justify-items: center; align-content: start; gap: 10px; padding: 4px; }
+.anneau { width: min(150px, 34vw); aspect-ratio: 1; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 50%; }
+.anneau svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.anneau:focus-visible, .manette:focus-visible { outline: 3px solid var(--flamme); outline-offset: 4px; }
+.flammes { transform-origin: 0 0; transition: opacity .45s, transform .45s cubic-bezier(.3,1.6,.5,1); animation: vacille 1.4s ease-in-out infinite alternate; }
+.feu.eteint .flammes { opacity: 0; transform: scale(.55); animation: none; }
+.anneau:hover .flammes { filter: brightness(1.12); }
+@keyframes vacille { from { transform: scale(.97) rotate(-1.5deg); } to { transform: scale(1.03) rotate(1.5deg); } }
+.commande { display: flex; gap: 10px; align-items: center; justify-self: stretch; }
+.manette { flex: none; width: 40px; height: 40px; border-radius: 50%; border: 2px solid #4A5057; background: radial-gradient(circle at 35% 30%, #4A5057, #1E2124 70%); cursor: pointer; position: relative; padding: 0; box-shadow: 0 3px 0 #0B0C0E; }
+.feu .sep { font-style: normal; }
+.manette span { position: absolute; left: 50%; top: 5px; width: 4px; height: 13px; margin-left: -2px; border-radius: 2px; background: #FF4A10; transform-origin: 50% 15px; transition: transform .45s cubic-bezier(.3,1.6,.5,1), background .3s; }
+.feu.eteint .manette span { transform: rotate(-90deg); background: #8E979E; }
+.manette:active { transform: translateY(2px); box-shadow: 0 1px 0 #0B0C0E; }
+.feu .nom { font-family: var(--marker); font-size: 22px; line-height: 1.05; color: inherit; text-decoration: none; display: inline-flex; gap: 8px; align-items: center; }
+.feu .nom:hover { text-decoration: underline 2px var(--flamme); text-underline-offset: 4px; }
+.feu .mini { width: 26px; height: 26px; border-radius: 6px; overflow: hidden; flex: none; }
+.feu .mini img { width: 100%; height: 100%; object-fit: cover; }
+.feu .cat { font-size: 13px; color: #A9B1B8; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+.feu .cat b { color: #FF7A47; font-weight: 600; }
 .feu .cat img { width: 16px; height: 16px; filter: invert(1); }
-.feu .suite { font-size: 13px; color: #CDD3D8; max-width: 22ch; line-height: 1.4; }
-@keyframes vacille { from { transform: rotate(0) scale(1); } to { transform: rotate(6deg) scale(1.03); } }
+.feu .suite { font-size: 13px; color: #CDD3D8; line-height: 1.45; justify-self: stretch; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.feu.eteint .suite { color: #8E979E; }
+
+/* La pince qui tient le bon au rail : un toucher ou un glissé vers le bas le décroche */
+.pince { position: absolute; top: 0; left: 50%; width: 48px; height: 22px; margin-left: -24px; border: 2px solid #16191C; border-top: 0; border-radius: 0 0 8px 8px; background: linear-gradient(#F2F4F6, #9AA3AA 55%, #6F787F); cursor: grab; touch-action: none; z-index: 3; padding: 0; }
+.pince::after { content: ""; position: absolute; left: 8px; right: 8px; bottom: 5px; height: 3px; border-radius: 2px; background: #16191C; opacity: .55; }
+.pince:hover { filter: brightness(1.08); }
+.pince:focus-visible { outline: 3px solid var(--flamme); outline-offset: 2px; }
+.ticket.tire { transition: none; cursor: grabbing; }
+.ticket.tombe { transform: translateY(140%) rotate(16deg) !important; opacity: 0; transition: transform .42s cubic-bezier(.5,0,.9,.6), opacity .42s; }
+
+/* La chambre froide : les projets cachés pour l'instant */
+.chambre { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; padding: 18px; border-radius: 14px; border: 2px dashed rgba(140,185,215,.7); background: rgba(150,195,225,.16); }
+.etiquette { display: flex; gap: 10px; align-items: center; min-height: 48px; padding: 6px 14px 6px 8px; background: var(--papier); color: #16191C; border: 2px solid #16191C; border-radius: 4px; cursor: pointer; text-align: left; transform: rotate(-1deg); box-shadow: 2px 3px 0 rgba(22,25,28,.35); transition: transform .3s, opacity .3s; }
+.etiquette:nth-child(even) { transform: rotate(1.2deg); }
+.etiquette:hover { transform: rotate(0) translateY(-2px); }
+.etiquette .pastille { width: 30px; height: 30px; border-radius: 50%; overflow: hidden; border: 2px solid #16191C; flex: none; }
+.etiquette .pastille img { width: 100%; height: 100%; object-fit: cover; }
+.etiquette .lettre { font-size: 18px; }
+.etiquette b { display: block; font-family: var(--marker); font-weight: 400; font-size: 19px; line-height: 1; }
+.etiquette small { font-size: 12px; color: #3D434A; }
+.etiquette.sort { transform: translateY(-18px) rotate(-4deg); opacity: 0; }
+.choix-cat { display: grid; gap: 4px; margin: 10px 0 16px; }
+.ligne-radio { display: flex !important; gap: 10px; align-items: center; min-height: 44px; font-weight: 400 !important; font-size: 15px !important; }
 
 /* Pastilles : icône de projet en lettre */
 .lettre { display: grid; place-items: center; width: 100%; height: 100%; border-radius: 50%; background: #F3F6F6; color: #16191C; font-family: var(--marker); font-size: 26px; line-height: 1; }
@@ -260,6 +291,10 @@ dialog .ligne { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
   main { padding: 10px 16px 60px; }
   .rail-zone { margin-right: -16px; }
   .actions { margin-left: 0; }
-  .plaque { padding: 18px; gap: 16px; }
+  .plaque { padding: 16px 12px; gap: 18px 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .feu .commande { gap: 8px; align-items: start; }
+  .manette { width: 32px; height: 32px; flex: none; }
+  .feu .sep { display: none; }
+  .feu .cat b { display: block; }
   .colonnes { grid-template-columns: minmax(0, 1fr); }
 }

@@ -2,7 +2,7 @@
 // Rejouer une opération sur un état plus récent est sans danger (c'est ainsi qu'on règle les conflits).
 import {
   slugify, parseProjet, parseIdee, ecrireIdee, nouveauProjet,
-  retirerLigne, ajouterDansSection, remplacerSection, changerMeta, ligneTest,
+  retirerLigne, ajouterDansSection, remplacerSection, changerMeta, ligneTest, estAuFrais,
 } from './format.js';
 
 export class ErreurOp extends Error {}
@@ -76,6 +76,17 @@ const ops = {
   async journal({ projet: slug, texte }, lire, j) {
     const { texte: f, projet } = await lireProjet(lire, slug);
     return { changements: { [cheminProjet(slug)]: ajouterJournal(f, projet, j, sansTitres(texte.trim())) }, message: `${projet.meta.nom} : note au journal` };
+  },
+
+  async frais({ projets = [], frais = true }, lire) {
+    const changements = {}, noms = [];
+    for (const slug of projets) {
+      const { texte: f, projet } = await lireProjet(lire, slug);
+      if (estAuFrais(projet) === frais) continue;
+      changements[cheminProjet(slug)] = changerMeta(f, 'frais', frais ? 'oui' : 'non');
+      noms.push(projet.meta.nom);
+    }
+    return { changements, message: noms.length ? `${frais ? 'Mis au frais' : 'Sorti du frais'} — ${noms.join(', ')}` : '' };
   },
 
   async 'projet-creer'({ nom, categorie = 'autre', dossier = '' }, lire) {

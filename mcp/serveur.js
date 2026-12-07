@@ -9,7 +9,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
 import { creerClient } from '../js/github.js';
-import { parseProjet, parseIdee, slugify } from '../js/format.js';
+import { parseProjet, parseIdee, slugify, estAuFrais } from '../js/format.js';
 import { contexteProjet, contexteTout } from '../js/contexte.js';
 import { resoudreProjet, trouverTest, resoudreCategorie } from './outils.js';
 
@@ -118,10 +118,12 @@ serveur.registerTool('flamme_tests_en_attente', {
   inputSchema: {},
 }, sur(async () => {
   const { projets } = await charger();
-  const l = projets.filter(p => p.meta.etat !== 'fini').flatMap(p => p.aTester.map(t => ({ p, t })))
+  const frais = projets.filter(estAuFrais).map(p => p.meta.nom);
+  const l = projets.filter(p => p.meta.etat !== 'fini' && !estAuFrais(p)).flatMap(p => p.aTester.map(t => ({ p, t })))
     .sort((a, b) => (a.t.date || '9').localeCompare(b.t.date || '9'))
     .map(({ p, t }) => `- [${p.meta.nom}] ${t.texte}${t.ou ? ` (${t.ou})` : ''}${t.date ? ` — depuis le ${t.date}` : ''}`);
-  return texte(l.length ? l.join('\n') : 'Rien à tester. Le passe est vide.');
+  const note = frais.length ? `\n\n(Au frais, donc ignorés : ${frais.join(', ')}.)` : '';
+  return texte((l.length ? l.join('\n') : 'Rien à tester. Le passe est vide.') + note);
 }));
 
 serveur.registerTool('flamme_ajouter_test', {

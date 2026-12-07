@@ -135,6 +135,9 @@ export function remplacerSection(texte, titre, corps) {
   return l.join(eol);
 }
 
+// Un projet « au frais » est caché de l'accueil sans changer son état (feu, veille, fini).
+export const estAuFrais = p => /^(oui|true|1)$/i.test(String(p?.meta?.frais ?? '').trim());
+
 export function changerMeta(texte, cle, valeur) {
   const eol = eolDe(texte), l = decouper(texte);
   const { fin } = lireEntete(l);

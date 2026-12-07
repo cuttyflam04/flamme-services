@@ -1,6 +1,7 @@
 // Page d'un projet : prochaine étape, bon de tests, tableaux, journal, export.
 import { esc, md, iconeProjet, iconeCat, svg, copier, jours, depuis, toast } from '../ui.js';
 import { agir, etat, slugify } from '../etat.js';
+import { estAuFrais } from '../format.js';
 import { contexteProjet, contexteIcone } from '../contexte.js';
 import { editerTexte } from './formulaires.js';
 import { reduireImage } from '../medias.js';
@@ -30,6 +31,7 @@ export function rendre(racine, d, slug, { barre, pied }) {
           <span class="etat-choix" role="group" aria-label="État du projet">
             ${[['feu', 'Sur le feu'], ['veille', 'En veille'], ['fini', 'Fini']].map(([e, l]) => `<button data-etat="${e}" aria-pressed="${p.meta.etat === e}">${l}</button>`).join('')}
           </span>
+          <button class="btn discret frais-bascule" data-frais="${estAuFrais(p) ? 'non' : 'oui'}">${estAuFrais(p) ? 'Sortir du frais' : 'Mettre au frais'}</button>
         </div>
       </div>
     </div>
@@ -83,6 +85,8 @@ export function rendre(racine, d, slug, { barre, pied }) {
     const et = e.target.closest('[data-etat]')?.dataset.etat;
     const ong = e.target.closest('[data-onglet]')?.dataset.onglet;
     if (et && et !== p.meta.etat) agir({ type: 'etat', projet: slug, etat: et });
+    const fr = e.target.closest('[data-frais]')?.dataset.frais;
+    if (fr) agir({ type: 'frais', projets: [slug], frais: fr === 'oui' });
     if (ong) { ongletOuvert.set(slug, ong); rendre(racine, d, slug, { barre, pied }); }
     if (ui === 'prochaine') editerTexte({ titre: 'Prochaine étape', valeur: p.prochaine, aide: 'Une ou deux phrases : la prochaine chose concrète à faire.', surEnregistrer: t => agir({ type: 'prochaine', projet: slug, texte: t }) });
     if (ui === 'contexte') copier(contexteProjet(p, d.idees, d.categories), `${slug}-contexte.md`);

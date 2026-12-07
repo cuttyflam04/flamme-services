@@ -13,7 +13,7 @@ const enBase64 = octets => {
 };
 const chemin = p => p.split('/').map(encodeURIComponent).join('/');
 
-export function creerClient({ proprio, depot, cle, fetch = globalThis.fetch.bind(globalThis) }) {
+export function creerClient({ proprio, depot, cle, fetch = globalThis.fetch.bind(globalThis), attendre = ms => new Promise(r => setTimeout(r, ms)) }) {
   const base = `https://api.github.com/repos/${proprio}/${depot}`;
 
   async function appel(url, { method = 'GET', corps, brut = false } = {}) {
@@ -65,9 +65,17 @@ export function creerClient({ proprio, depot, cle, fetch = globalThis.fetch.bind
     return t.tree.filter(e => e.type === 'blob').map(e => e.path);
   }
 
+  // Juste après un commit, GitHub sert parfois encore l'ancienne position de main pendant quelques secondes.
+  // On se souvient du dernier commit écrit ici : si main est lu à son parent, c'est une lecture en retard.
+  let dernier = null;
+
   async function executer(op, aujourdhui) {
-    for (let essai = 0; essai < 3; essai++) {
-      const parent = (await json('/git/ref/heads/main')).object.sha;
+    const PAUSES = [0, 600, 1500, 3000, 5000];
+    let refus = '';
+    for (let essai = 0; essai < PAUSES.length; essai++) {
+      if (PAUSES[essai]) await attendre(PAUSES[essai]);
+      let parent = (await json('/git/ref/heads/main')).object.sha;
+      if (dernier && parent === dernier.parent) parent = dernier.commit;
       const cache = {};
       const r = await appliquer(op, p => (cache[p] ??= lire(p, parent)), aujourdhui);
       const entrees = Object.entries(r.changements);
@@ -84,12 +92,14 @@ export function creerClient({ proprio, depot, cle, fetch = globalThis.fetch.bind
       const c = await json('/git/commits', { method: 'POST', corps: { message: r.message, tree: t.sha, parents: [parent] } });
       try {
         await json('/git/refs/heads/main', { method: 'PATCH', corps: { sha: c.sha, force: false } });
+        dernier = { parent, commit: c.sha };
         return { commit: c.sha, ...r };
       } catch (e) {
         if (!(e instanceof ErreurGithub && e.status === 422)) throw e;
+        refus = e.message;
       }
     }
-    throw new ErreurConflit("Quelqu'un d'autre écrit en même temps. Réessaie dans un instant.");
+    throw new ErreurConflit(`GitHub refuse l'enregistrement pour l'instant${refus ? ` (${refus})` : ''}. Réessaie dans un instant.`);
   }
 
   return { arbre, lire, lireOctets, executer };
