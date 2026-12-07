@@ -1,0 +1,7 @@
+{
+  "name": "flamme-services",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node --test tests/" },
+  "dependencies": { "@modelcontextprotocol/sdk": "1.32.2", "zod": "3.25.76" }
+}
