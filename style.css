@@ -85,7 +85,7 @@ main { padding: 26px clamp(16px, 4vw, 56px) 60px 18px; min-width: 0; outline: no
 .btn.discret { box-shadow: none; background: transparent; color: var(--encre); }
 .btn:disabled { opacity: .5; cursor: wait; }
 /* Le papier reste du papier, même la nuit : l'encre y reste noire. */
-.feuille, .ticket, #dialogue { --encre: #16191C; }
+.feuille, .ticket, #dialogue { --encre: #16191C; --encre-douce: #3D434A; --encre-pale: #59606A; }
 
 section { margin-top: 46px; }
 .titre { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin: 0 0 16px; }
@@ -234,7 +234,7 @@ dialog .ligne { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: 
 .apercus img { width: 84px; height: 64px; object-fit: cover; display: block; }
 .progres { height: 8px; background: #D5DADD; }
 .progres > i { display: block; height: 100%; background: #FF4A10; width: 0; transition: width .2s; }
-.aide { font-size: 13px; font-weight: 300; color: #3D434A; }
+.aide { font-size: 13px; font-weight: 300; color: var(--encre-douce); }
 .aide ol { padding-left: 20px; margin: 6px 0; }
 
 /* L'écran de la clé */
