@@ -1,0 +1,4 @@
+* text=auto eol=lf
+tests/fixtures/lanterne-crlf.md -text
+*.png binary
+*.webp binary
